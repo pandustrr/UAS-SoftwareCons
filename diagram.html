@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagram Arsitektur — UAS Microservices E-Commerce</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1410;
+            color: #e8e0d8;
+            min-height: 100vh;
+            padding: 40px 24px;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 700        ;
+            background: linear-gradient(135deg, #f59e0b, #d97706, #b45309);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+        .page-header p {
+            color: #a89888;
+            font-size: 0.95rem;
+        }
+        .page-header .badge {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 4px 16px;
+            background: rgba(180, 83, 9, 0.15);
+            border: 1px solid rgba(180, 83, 9, 0.3);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #d97706;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        /* Interactive Diagram Container */
+        .diagram-container {
+            background: #231f1a;
+            border: 1px solid rgba(168, 152, 136, 0.12);
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            position: relative;
+            overflow-x: auto;
+        }
+
+        /* SVG Overlay styling for connections */
+        .service-map {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr 1fr;
+            gap: 60px;
+            align-items: center;
+            position: relative;
+            min-width: 900px;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 48px;
+            justify-content: center;
+            height: 100%;
+        }
+
+        /* Nodes styling */
+        .node {
+            background: #2d2620;
+            border: 1px solid rgba(168, 152, 136, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            transition: all 0.3s ease;
+            z-index: 2;
+        }
+
+        .node:hover {
+            transform: translateY(-4px);
+            border-color: #fbbf24;
+            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.15);
+        }
+
+        .node-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .node-port {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #d97706;
+            background: rgba(217, 119, 6, 0.15);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: auto;
+        }
+
+        .node-tech {
+            font-size: 0.75rem;
+            color: #a89888;
+        }
+
+        .node-db {
+            margin-top: 8px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            border: 1px dashed rgba(168, 152, 136, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-family: monospace;
+            color: #e8e0d8;
+        }
+
+        .node-db.auth { color: #f59e0b; border-color: rgba(245, 158, 11, 0.3); }
+        .node-db.product { color: #4ade80; border-color: rgba(22, 128, 61, 0.3); }
+        .node-db.order { color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+
+        /* Client Node Specifics */
+        .node.client {
+            background: #1c2626;
+            border-color: rgba(20, 184, 166, 0.3);
+        }
+        .node.client:hover {
+            border-color: #2dd4bf;
+            box-shadow: 0 8px 24px rgba(45, 212, 191, 0.15);
+        }
+        .node.client .node-header {
+            color: #2dd4bf;
+        }
+
+        /* Flow Lines (Drawing relations logically on overlay) */
+        .flows {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Legend Card */
+        .legend-card {
+            background: #231f1a;
+            border: 1px solid rgba(168, 152, 136, 0.12);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .legend-card h3 {
+            font-size: 1rem;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(168, 152, 136, 0.15);
+            padding-bottom: 8px;
+        }
+
+        .flow-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .flow-item {
+            background: rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(168, 152, 136, 0.08);
+            border-radius: 8px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .flow-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .flow-title.auth { color: #fbbf24; }
+        .flow-title.product { color: #34d399; }
+        .flow-title.order { color: #60a5fa; }
+
+        .flow-desc {
+            font-size: 0.8rem;
+            color: #a89888;
+            line-height: 1.4;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(168, 152, 136, 0.1);
+            color: #6b6050;
+            font-size: 0.8rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .diagram-container {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="page-header">
+        <h1>Diagram Arsitektur & Service Map</h1>
+        <p>UAS Microservices — Sistem E-Commerce</p>
+        <span class="badge">Monorepo &bull; Node.js/Express &bull; Laravel 12 &bull; MySQL</span>
+    </div>
+
+    <div class="container">
+        <!-- Interactive Service Map -->
+        <div class="diagram-container">
+            <!-- SVG paths connect elements logically -->
+            <svg class="flows" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrow-auth" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+                    </marker>
+                    <marker id="arrow-product" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/>
+                    </marker>
+                    <marker id="arrow-order" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/>
+                    </marker>
+                </defs>
+
+                <!-- Connections representing Client Request & Internal Communications -->
+                <!-- SVG lines match structural layout of grid below. Calculated dynamically via positions of boxes. -->
+                <!-- Client to Auth -->
+                <path d="M 270 200 C 330 200, 310 140, 390 140" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow-auth)" />
+                <!-- Client to Product -->
+                <path d="M 270 230 C 330 230, 330 280, 390 280" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow-product)" />
+                <!-- Client to Order -->
+                <path d="M 270 260 C 310 320, 330 420, 390 420" fill="none" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow-order)" />
+
+                <!-- Product to Auth (Verify Token) -->
+                <path d="M 640 250 C 670 200, 670 170, 640 120" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-auth)" />
+                
+                <!-- Order to Auth (Verify Token) -->
+                <path d="M 640 440 C 730 440, 730 140, 640 140" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-auth)" />
+
+                <!-- Order to Product (Get Stock, Reduce Stock) -->
+                <path d="M 515 375 L 515 340" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-product)" />
+            </svg>
+
+            <div class="service-map">
+                <!-- COL 1: CLIENT (USER INTERFACE) -->
+                <div class="column">
+                    <div class="node client">
+                        <div class="node-header">
+                            <span>💻 Client Browser (SPA)</span>
+                        </div>
+                        <div class="node-tech">
+                            HTML5, CSS3, Tailwind Play CDN, Vanilla JavaScript, LocalStorage & Fetch AJAX.
+                        </div>
+                        <div style="font-size:0.75rem; color:#0d9488; font-weight:600; margin-top:8px;">
+                            Dilayani oleh Laravel welcome.blade.php
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COL 2: MICROSERVICES -->
+                <div class="column">
+                    <!-- Auth Service -->
+                    <div class="node">
+                        <div class="node-header">
+                            <span>🔐 Auth Service</span>
+                            <span class="node-port">Port 3001</span>
+                        </div>
+                        <div class="node-tech">Node.js, Express, Sequelize, BcryptJS, JWT</div>
+                        <div class="node-db auth">🗄️ uas_auth_service (MySQL)</div>
+                    </div>
+
+                    <!-- Product Service -->
+                    <div class="node">
+                        <div class="node-header">
+                            <span>📦 Product Service</span>
+                            <span class="node-port">Port 8000</span>
+                        </div>
+                        <div class="node-tech">PHP 8.2, Laravel 12 (Blade + Eloquent API)</div>
+                        <div class="node-db product">🗄️ uas_product_service (MySQL)</div>
+                    </div>
+
+                    <!-- Order Service -->
+                    <div class="node">
+                        <div class="node-header">
+                            <span>🛒 Order Service</span>
+                            <span class="node-port">Port 3003</span>
+                        </div>
+                        <div class="node-tech">Node.js, Express, Sequelize, Axios Client</div>
+                        <div class="node-db order">🗄️ uas_order_service (MySQL)</div>
+                    </div>
+                </div>
+
+                <!-- COL 3: DESCRIPTIONS & FLOW INFO -->
+                <div class="column" style="justify-content: space-around;">
+                    <div style="font-size:0.8rem; color:#a89888; background:rgba(0,0,0,0.15); padding:12px; border-radius:8px; border: 1px solid rgba(168, 152, 136, 0.1);">
+                        <strong style="color:#f59e0b; display:block; margin-bottom:4px;">🔑 Autentikasi JWT</strong>
+                        Auth Service bertindak sebagai "Single Source of Truth" untuk user dan verifikasi token JWT.
+                    </div>
+                    <div style="font-size:0.8rem; color:#a89888; background:rgba(0,0,0,0.15); padding:12px; border-radius:8px; border: 1px solid rgba(168, 152, 136, 0.1);">
+                        <strong style="color:#10b981; display:block; margin-bottom:4px;">📉 Sinkronisasi Stok</strong>
+                        Order Service secara otomatis melakukan HTTP API call ke Product Service saat checkout untuk mengurangi stok barang.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend & Flow Explanations -->
+        <div class="legend-card">
+            <h3>Alur Komunikasi Antar Layanan (REST API)</h3>
+            <div class="flow-details">
+                <!-- Flow 1 -->
+                <div class="flow-item">
+                    <div class="flow-title auth">🔐 1. Register & Login (Client &rarr; Auth)</div>
+                    <div class="flow-desc">
+                        Client mendaftarkan akun baru atau masuk ke sistem melalui Auth Service. Auth Service menghasilkan Token JWT yang disimpan di client-side LocalStorage.
+                    </div>
+                </div>
+                <!-- Flow 2 -->
+                <div class="flow-item">
+                    <div class="flow-title product">📦 2. Kelola Produk (Client &rarr; Product &rarr; Auth)</div>
+                    <div class="flow-desc">
+                        Admin menambahkan produk melalui Product Service. Product Service mengirimkan token ke Auth Service via <code>GET /api/auth/verify</code> untuk memvalidasi peran admin sebelum menyimpan data.
+                    </div>
+                </div>
+                <!-- Flow 3 -->
+                <div class="flow-item">
+                    <div class="flow-title order">🛒 3. Pembelian & Checkout (Client &rarr; Order &rarr; Product/Auth)</div>
+                    <div class="flow-desc">
+                        Client melakukan checkout. Order Service memverifikasi token ke Auth Service, mengambil stok produk, mengurangi stok produk di Product Service via HTTP, lalu menyimpan transaksi secara lokal.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>Pandu Satria (232410103008) • Fasilkom Prodi Informatika Universitas Jember</p>
+        <p style="margin-top:4px;">UAS Software Construction — Microservices Architecture</p>
+    </div>
+
+</body>
+</html>

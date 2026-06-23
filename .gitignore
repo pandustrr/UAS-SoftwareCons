@@ -1,0 +1,18 @@
+# Node.js
+node_modules/
+auth-service/node_modules/
+order-service/node_modules/
+
+# Environment Variables
+.env
+auth-service/.env
+order-service/.env
+
+# SQLite Databases
+auth-service/src/database.sqlite
+order-service/src/database.sqlite
+product-service/database/database.sqlite
+
+# OS Metadata
+.DS_Store
+Thumbs.db

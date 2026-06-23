@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERD — UAS Microservices E-Commerce</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1410;
+            color: #e8e0d8;
+            min-height: 100vh;
+            padding: 40px 24px;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f59e0b, #d97706, #b45309);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+        .page-header p {
+            color: #a89888;
+            font-size: 0.95rem;
+        }
+        .page-header .badge {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 4px 16px;
+            background: rgba(180, 83, 9, 0.15);
+            border: 1px solid rgba(180, 83, 9, 0.3);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #d97706;
+        }
+
+        /* ─── Legend ─── */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: #a89888;
+        }
+        .legend-dot {
+            width: 12px; height: 12px;
+            border-radius: 3px;
+        }
+        .legend-dot.pk { background: #f59e0b; }
+        .legend-dot.fk { background: #3b82f6; }
+        .legend-dot.uq { background: #8b5cf6; }
+        .legend-dot.field { background: #525048; }
+
+        /* ─── Database Group ─── */
+        .db-group {
+            max-width: 1200px;
+            margin: 0 auto 56px auto;
+        }
+        .db-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(168, 152, 136, 0.15);
+        }
+        .db-icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        .db-icon.auth { background: linear-gradient(135deg, #f59e0b22, #d9770622); border: 1px solid #d9770644; }
+        .db-icon.product { background: linear-gradient(135deg, #15803d22, #16a34a22); border: 1px solid #15803d44; }
+        .db-icon.order { background: linear-gradient(135deg, #3b82f622, #2563eb22); border: 1px solid #3b82f644; }
+
+        .db-title h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #e8e0d8;
+        }
+        .db-title h2 code {
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+        .db-title h2 code.auth-code { background: rgba(217, 119, 6, 0.15); color: #f59e0b; }
+        .db-title h2 code.product-code { background: rgba(21, 128, 61, 0.15); color: #4ade80; }
+        .db-title h2 code.order-code { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+
+        .db-title .service-label {
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        .service-label.express { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25); }
+        .service-label.laravel { background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25); }
+
+        /* ─── Tables Container ─── */
+        .tables-row {
+            display: flex;
+            gap: 32px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        /* ─── Table Card ─── */
+        .table-card {
+            background: #231f1a;
+            border: 1px solid rgba(168, 152, 136, 0.12);
+            border-radius: 12px;
+            overflow: hidden;
+            min-width: 300px;
+            flex: 1;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .table-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        .table-header {
+            padding: 14px 20px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .table-header.auth { background: linear-gradient(135deg, #92400e, #78350f); color: #fef3c7; }
+        .table-header.product { background: linear-gradient(135deg, #166534, #14532d); color: #dcfce7; }
+        .table-header.order { background: linear-gradient(135deg, #1e40af, #1e3a8a); color: #dbeafe; }
+
+        .table-header svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+        .table-body { padding: 0; }
+
+        .column-row {
+            display: flex;
+            align-items: center;
+            padding: 9px 20px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid rgba(168, 152, 136, 0.06);
+            transition: background 0.15s;
+        }
+        .column-row:last-child { border-bottom: none; }
+        .column-row:hover { background: rgba(168, 152, 136, 0.04); }
+
+        .col-indicator {
+            width: 6px; height: 6px;
+            border-radius: 2px;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .col-indicator.pk { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.4); }
+        .col-indicator.fk { background: #3b82f6; box-shadow: 0 0 6px rgba(59,130,246,0.4); }
+        .col-indicator.uq { background: #8b5cf6; box-shadow: 0 0 6px rgba(139,92,246,0.4); }
+        .col-indicator.normal { background: #525048; }
+
+        .col-name {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-weight: 600;
+            color: #e8e0d8;
+            min-width: 130px;
+        }
+        .col-type {
+            font-family: 'Consolas', 'Courier New', monospace;
+            color: #8a8070;
+            font-size: 0.8rem;
+            min-width: 100px;
+        }
+        .col-badges {
+            display: flex;
+            gap: 4px;
+            margin-left: auto;
+        }
+        .col-badge {
+            font-size: 0.65rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .col-badge.pk { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+        .col-badge.fk { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+        .col-badge.uq { background: rgba(139,92,246,0.15); color: #a78bfa; border: 1px solid rgba(139,92,246,0.3); }
+        .col-badge.nn { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+        .col-badge.default { background: rgba(168,152,136,0.1); color: #a89888; border: 1px solid rgba(168,152,136,0.2); }
+        .col-badge.ai { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+
+        .col-note {
+            font-size: 0.72rem;
+            color: #6b6050;
+            font-style: italic;
+            margin-left: 6px;
+        }
+
+        /* ─── Relationship Arrow ─── */
+        .relationship {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 0;
+            flex-shrink: 0;
+        }
+        .rel-line {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .rel-line .arrow {
+            font-size: 1.4rem;
+            color: #3b82f6;
+        }
+        .rel-line .label {
+            font-size: 0.7rem;
+            color: #60a5fa;
+            background: rgba(59,130,246,0.1);
+            padding: 2px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(59,130,246,0.2);
+            white-space: nowrap;
+        }
+
+        /* ─── Footer ─── */
+        .footer {
+            text-align: center;
+            margin-top: 56px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(168,152,136,0.1);
+            color: #6b6050;
+            font-size: 0.8rem;
+        }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 768px) {
+            .tables-row { flex-direction: column; }
+            .relationship { transform: rotate(90deg); padding: 8px 0; }
+            .table-card { min-width: unset; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="page-header">
+        <h1>Entity Relationship Diagram (ERD)</h1>
+        <p>UAS Microservices — Sistem E-Commerce</p>
+        <span class="badge">Database-per-Service Architecture &bull; MySQL</span>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+        <div class="legend-item"><div class="legend-dot pk"></div> Primary Key</div>
+        <div class="legend-item"><div class="legend-dot fk"></div> Foreign Key</div>
+        <div class="legend-item"><div class="legend-dot uq"></div> Unique</div>
+        <div class="legend-item"><div class="legend-dot field"></div> Regular Field</div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- DATABASE 1: uas_auth_service               -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="db-group">
+        <div class="db-title">
+            <div class="db-icon auth">🔐</div>
+            <h2>Database: <code class="auth-code">uas_auth_service</code></h2>
+            <span class="service-label express">Express.js · Port 3001</span>
+        </div>
+        <div class="tables-row">
+            <div class="table-card">
+                <div class="table-header auth">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                    users
+                </div>
+                <div class="table-body">
+                    <div class="column-row">
+                        <div class="col-indicator pk"></div>
+                        <span class="col-name">id</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge pk">PK</span>
+                            <span class="col-badge ai">AUTO_INC</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">name</span>
+                        <span class="col-type">STRING</span>
+                        <div class="col-badges">
+                            <span class="col-badge default">NULLABLE</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator uq"></div>
+                        <span class="col-name">email</span>
+                        <span class="col-type">STRING</span>
+                        <div class="col-badges">
+                            <span class="col-badge uq">UNIQUE</span>
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                        <span class="col-note">← digunakan sebagai username</span>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">phone</span>
+                        <span class="col-type">STRING</span>
+                        <div class="col-badges">
+                            <span class="col-badge default">NULLABLE</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">password</span>
+                        <span class="col-type">STRING</span>
+                        <div class="col-badges">
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">role</span>
+                        <span class="col-type">STRING</span>
+                        <div class="col-badges">
+                            <span class="col-badge default">DEFAULT 'user'</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">createdAt</span>
+                        <span class="col-type">DATETIME</span>
+                        <div class="col-badges"></div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">updatedAt</span>
+                        <span class="col-type">DATETIME</span>
+                        <div class="col-badges"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- DATABASE 2: uas_product_service            -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="db-group">
+        <div class="db-title">
+            <div class="db-icon product">📦</div>
+            <h2>Database: <code class="product-code">uas_product_service</code></h2>
+            <span class="service-label laravel">Laravel 12 · Port 8000</span>
+        </div>
+        <div class="tables-row">
+            <div class="table-card">
+                <div class="table-header product">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                    products
+                </div>
+                <div class="table-body">
+                    <div class="column-row">
+                        <div class="col-indicator pk"></div>
+                        <span class="col-name">id</span>
+                        <span class="col-type">BIGINT</span>
+                        <div class="col-badges">
+                            <span class="col-badge pk">PK</span>
+                            <span class="col-badge ai">AUTO_INC</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">name</span>
+                        <span class="col-type">VARCHAR</span>
+                        <div class="col-badges">
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">description</span>
+                        <span class="col-type">TEXT</span>
+                        <div class="col-badges">
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">price</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">stock</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">created_at</span>
+                        <span class="col-type">TIMESTAMP</span>
+                        <div class="col-badges">
+                            <span class="col-badge default">NULLABLE</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">updated_at</span>
+                        <span class="col-type">TIMESTAMP</span>
+                        <div class="col-badges">
+                            <span class="col-badge default">NULLABLE</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- DATABASE 3: uas_order_service              -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="db-group">
+        <div class="db-title">
+            <div class="db-icon order">🛒</div>
+            <h2>Database: <code class="order-code">uas_order_service</code></h2>
+            <span class="service-label express">Express.js · Port 3003</span>
+        </div>
+        <div class="tables-row">
+            <div class="table-card" style="flex: 1;">
+                <div class="table-header order">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                    orders
+                </div>
+                <div class="table-body">
+                    <div class="column-row">
+                        <div class="col-indicator pk"></div>
+                        <span class="col-name">id</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge pk">PK</span>
+                            <span class="col-badge ai">AUTO_INC</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">user_id</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">total_price</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge default">DEFAULT 0</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">status</span>
+                        <span class="col-type">STRING</span>
+                        <div class="col-badges">
+                            <span class="col-badge default">DEFAULT 'pending'</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">createdAt</span>
+                        <span class="col-type">DATETIME</span>
+                        <div class="col-badges"></div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">updatedAt</span>
+                        <span class="col-type">DATETIME</span>
+                        <div class="col-badges"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Relationship Arrow -->
+            <div class="relationship">
+                <div class="rel-line">
+                    <span class="label">1 : N (hasMany)</span>
+                    <span class="arrow">⟵────────⟶</span>
+                    <span class="label">orders.id → order_items.order_id</span>
+                </div>
+            </div>
+
+            <div class="table-card" style="flex: 1;">
+                <div class="table-header order">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                    order_items
+                </div>
+                <div class="table-body">
+                    <div class="column-row">
+                        <div class="col-indicator pk"></div>
+                        <span class="col-name">id</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge pk">PK</span>
+                            <span class="col-badge ai">AUTO_INC</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator fk"></div>
+                        <span class="col-name">order_id</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge fk">FK</span>
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">product_id</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge nn">NOT NULL</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">product_name</span>
+                        <span class="col-type">STRING</span>
+                        <div class="col-badges"></div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">quantity</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges">
+                            <span class="col-badge default">DEFAULT 1</span>
+                        </div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">price</span>
+                        <span class="col-type">INTEGER</span>
+                        <div class="col-badges"></div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">createdAt</span>
+                        <span class="col-type">DATETIME</span>
+                        <div class="col-badges"></div>
+                    </div>
+                    <div class="column-row">
+                        <div class="col-indicator normal"></div>
+                        <span class="col-name">updatedAt</span>
+                        <span class="col-type">DATETIME</span>
+                        <div class="col-badges"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- Cross-Service Relationships (Logical)      -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div class="db-group">
+        <div class="db-title">
+            <div class="db-icon" style="background: linear-gradient(135deg, rgba(168,152,136,0.1), rgba(168,152,136,0.05)); border: 1px solid rgba(168,152,136,0.2);">🔗</div>
+            <h2>Relasi Logis Antar Database <span style="font-weight:400;font-size:0.85rem;color:#8a8070;">(Tidak ada FK fisik — komunikasi via HTTP API)</span></h2>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #231f1a; border-radius: 12px; border: 1px solid rgba(168,152,136,0.1);">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: rgba(59,130,246,0.05); border-radius: 8px; border-left: 3px solid #3b82f6;">
+                <span style="font-size: 0.85rem;">
+                    <code style="color:#60a5fa;">orders.user_id</code>
+                    <span style="color:#6b6050;margin:0 8px;">→ referensi logis ke →</span>
+                    <code style="color:#f59e0b;">users.id</code>
+                    <span style="color:#6b6050;margin-left:8px;">(diverifikasi melalui <strong style="color:#a89888;">Auth Service API</strong>, bukan Foreign Key)</span>
+                </span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: rgba(59,130,246,0.05); border-radius: 8px; border-left: 3px solid #3b82f6;">
+                <span style="font-size: 0.85rem;">
+                    <code style="color:#60a5fa;">order_items.product_id</code>
+                    <span style="color:#6b6050;margin:0 8px;">→ referensi logis ke →</span>
+                    <code style="color:#4ade80;">products.id</code>
+                    <span style="color:#6b6050;margin-left:8px;">(diambil melalui <strong style="color:#a89888;">Product Service API</strong>, bukan Foreign Key)</span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>Pandu Satria (232410103008) • Fasilkom Prodi Informatika Universitas Jember</p>
+        <p style="margin-top:4px;">UAS Software Construction — Microservices Architecture</p>
+    </div>
+
+</body>
+</html>

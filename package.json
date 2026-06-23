@@ -1,0 +1,15 @@
+{
+  "name": "uas-microservices",
+  "version": "1.0.0",
+  "description": "Root project for UAS E-Commerce Microservices",
+  "scripts": {
+    "install:all": "npm install --prefix auth-service && npm install --prefix order-service && cd product-service && composer install",
+    "dev:auth": "npm run dev --prefix auth-service",
+    "dev:order": "npm run dev --prefix order-service",
+    "dev:product": "php product-service/artisan serve --port=8000",
+    "dev": "concurrently \"npm run dev:auth\" \"npm run dev:order\" \"npm run dev:product\""
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
